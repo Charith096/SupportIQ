@@ -212,7 +212,7 @@ Measured offline in Demo Mode against the real MiniLM + ChromaDB + CrossEncoder 
 - **Minor cosmetic polish:** Unrendered inline markdown markers (`*`/`**`/backticks) appear in a few Demo Mode and ticket-summary strings, charts omit legends, and Vite emits an informational `> 500 kB` chunk warning; no ESLint script is configured in `frontend/package.json`.
 - **Demo Mode caveats:** Extractive synthesis remains conservative on low-overlap paraphrases (`X01`, `X03`); live Gemini handles semantic paraphrases cleanly.
 - **Deferred Batch 3 optimizations:** `genai.Client()` reuse, retry backoff jitter, compound CrossEncoder batching, and fingerprinted BM25 caching are planned/investigated but not yet implemented.
-- **Git repository status:** Local repository initialized on `master` with two clean commits: **`098d02c`** (*Initial commit: SupportIQ RAG customer support platform*) and **`da36692`** (*Fix compound evidence handling and responsive admin layout*). No remote is configured and nothing has been pushed to GitHub yet.
+- **Git repository status:** Published on the public GitHub repository: https://github.com/Charith096/SupportIQ (branch `master`, containing the three-commit project history).
 
 ---
 
