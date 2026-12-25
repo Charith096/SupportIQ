@@ -1,0 +1,6 @@
+sku,name,category,price_usd,warranty_months,return_window_days,in_stock,key_specs
+NT-HP-400,NovaSound Pro ANC Headphones,Audio,249.99,24,30,true,40h ANC battery; Bluetooth 5.4; IPX4; 252g
+NT-SW-220,NovaPulse Smartwatch X2,Wearables,199.00,18,30,true,7-day battery; 1.43 AMOLED; 5 ATM; Dual-band GPS
+NT-SP-110,NovaHome Mini Smart Speaker,Smart Home,79.99,12,30,true,18W 360 driver; Wi-Fi 6; Matter & Thread hub
+NT-PJ-550,NovaBeam 4K Portable Projector,Home Theater,699.00,24,30,false,4K pixel-shift; 1200 ANSI lumens; HDMI 2.1; 2.5h eco battery
+NT-CH-100,NovaCharge 100W GaN Charger,Accessories,59.99,24,30,true,100W max; 3x USB-C + 1x USB-A; ThermalGuard v3; 188g

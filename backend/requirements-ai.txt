@@ -1,0 +1,5 @@
+# Optional AI / Vector DB dependencies (install in Python 3.12 Docker image or local env with network)
+# SupportIQ automatically falls back to explicitly labeled local adapters if omitted.
+google-genai>=1.0.0,<2.0.0
+chromadb>=0.5.20,<2.0.0
+sentence-transformers>=3.3.0,<6.0.0

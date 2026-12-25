@@ -1,0 +1,10 @@
+INTERNAL AGENT PLAYBOOK (CONFIDENTIAL - NOT FOR CUSTOMERS)
+
+DUPLICATE CHARGE ESCALATION:
+Tier-1 agents may immediately refund duplicate posted charges up to $300 after verifying ledger settlement ID. Amounts above $300 require Finance Lead approval (internal code FIN-ESC-300).
+
+HIGH-VALUE GOODWILL CREDITS:
+Agents may offer a maximum 10% courtesy store credit for delayed Express or Overnight shipments exceeding carrier SLA by more than 48 hours. Never mention internal credit caps in customer-facing chats.
+
+FRAUD & ACCOUNT TAKEOVER:
+Lock compromised accounts immediately, revoke active refresh tokens, and escalate to Security Queue with priority URGENT.
