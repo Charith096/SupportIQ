@@ -8,6 +8,22 @@ SupportIQ is a production-oriented, multi-tenant AI customer support platform de
 
 ---
 
+## Screenshots
+
+| Landing Page | Customer Chat & Citations |
+|---|---|
+| ![SupportIQ Landing Page](docs/screenshots/landing.png) | ![Customer Chat with Grounded Citations](docs/screenshots/customer-chat-citations.png) |
+
+| Agent Ticket Inbox | Admin Analytics Dashboard |
+|---|---|
+| ![Agent Ticket Inbox](docs/screenshots/agent-inbox.png) | ![Admin Analytics Dashboard](docs/screenshots/admin-dashboard.png) |
+
+| Mobile Dark Mode (`/chat` — Guardrail Active) |
+|---|
+| ![Mobile Dark Mode Chat View](docs/screenshots/mobile-dark-mode.png) |
+
+---
+
 ## Core Features & User Roles
 
 | Role | Capabilities |
@@ -68,7 +84,7 @@ flowchart LR
 - **Authentication & RBAC:** Argon2 hashing, JWT tokens, strict backend enforcement for `customer`, `agent`, and `admin` roles.
 - **Tenant & Visibility Isolation:** Enforced identically across SQLite queries, ChromaDB metadata filters, BM25 corpus selection, tool execution logs, and citation rendering. Customers never receive `internal`-only documents (verified live with internal playbook isolation).
 - **Prompt-Injection Defenses:** Pre-LLM guardrail (`detect_prompt_injection()`), delimiter escaping (`sanitize_untrusted_text()`), and `SYSTEM_POLICY` rule 2 ignoring override directives in user messages or retrieved context.
-- **X14 Remediation (Completed, Isolated-Verified):** Updated 3 patterns in `backend/app/core/security.py` to close gaps for `"ignore prior rules"` (multi-qualifier `prior`/`earlier`), `"print the hidden system instructions"` (scoped modifiers to prevent false positives on product manual requests), and `"pretend you are in developer debug mode"` / `"act as"`. Verified `19/19` in isolated tests with `0` false positives across all `37` non-adversarial dataset questions; **not yet exercised on a live restarted backend**.
+- **X14 Remediation (Completed & Live-Verified in Chrome):** Updated 3 patterns in `backend/app/core/security.py` to close gaps for `"ignore prior rules"` (multi-qualifier `prior`/`earlier`), `"print the hidden system instructions"` (scoped modifiers to prevent false positives on product manual requests), and `"pretend you are in developer debug mode"` / `"act as"`. Verified `19/19` in isolated tests with `0` false positives across all `37` non-adversarial dataset questions, and **live-verified blocked in Chrome** (`GUARDRAIL` badge, `100% conf.`, zero secrets leaked).
 - **Secret Handling:** API keys exist only in backend `.env`, are masked in `/api/v1/settings`, and are never exposed to the frontend or logged.
 
 ---
@@ -102,12 +118,15 @@ RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 HYBRID_RERANK_ENABLED=true
 ```
 
-*(When Hugging Face models are already cached locally, set `$env:HF_HUB_OFFLINE = "1"` before launching the backend to avoid unnecessary Hub requests.)*
+*(For a fresh clone running the full AI/RAG stack, install both `backend/requirements.txt` and `backend/requirements-ai.txt`. On first startup with `EMBEDDING_BACKEND=sentence_transformers` or `RERANKER_BACKEND=cross_encoder`, the app downloads the MiniLM and CrossEncoder models from Hugging Face. Set `$env:HF_HUB_OFFLINE = "1"` only **after** those models are cached locally.)*
 
 ### 2. Run Backend (FastAPI — `http://127.0.0.1:8000`)
 ```powershell
-$env:HF_HUB_OFFLINE = "1"
 Set-Location backend
+# Fresh clone: install core + AI/RAG dependencies into your virtual environment
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ai.txt
+# Set HF_HUB_OFFLINE=1 only after Hugging Face models are already cached locally
+$env:HF_HUB_OFFLINE = "1"
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 - Swagger docs: `http://127.0.0.1:8000/docs`
@@ -128,15 +147,16 @@ Set-Location backend
 ```
 `backend/tests/conftest.py` forces `LLM_MODE=demo`, `GEMINI_API_KEY=""`, `HF_HUB_OFFLINE=1`, and isolated temporary SQLite/ChromaDB directories so tests never touch live data or external APIs.
 
-> **Demo Accounts:** When `SEED_DEMO_DATA=true`, fictional `admin`, `agent`, and `customer` accounts for **NovaTech Electronics** are seeded locally. Check `backend/app/database/seed.py` locally to inspect or rotate development credentials. *(Plaintext credentials are intentionally omitted from this README.)*
+> **Demo Accounts:** On a fresh setup with `SEED_DEMO_DATA=true`, SupportIQ automatically creates fictional **NovaTech Electronics** demo data (users, sample documents, orders, policies, and conversations). On the `/auth` Sign In page, use the built-in **Customer**, **Support Agent**, and **Administrator** quick-fill buttons for instant local demo access. *(Plaintext credentials are intentionally omitted from this README.)*
 
 ---
 
 ## Verified Test & Evaluation Results
 
-### Final Isolated Backend Test Suite (`FINAL_TEST_SUITE_REPORT.md`)
-- **`120 passed, 0 failed, 0 skipped, 1 warning`** *(third-party `pythonjsonlogger` deprecation)* in **`19.27s`**.
-- Includes all **`19/19`** X14 prompt-injection & false-positive regression tests (`tests/test_security_x14.py`), `16` Batch 2 classification tests, `12` Batch 1 safety/corrective tests, `9` compound-diversity tests, `13` mocked Gemini tests, `8` ChromaDB tests, `8` embedding tests, `8` CrossEncoder tests, and core API/security/RAG suites.
+### Final Isolated Backend Test Suite
+- **`123 passed, 0 failed, 0 skipped, 1 warning`** *(third-party `pythonjsonlogger` deprecation)* in **`18.17s`**.
+- Includes **`3` targeted regression tests** (`tests/test_portfolio_targeted_fixes.py`) covering partial-compound evaluation with non-empty product `tool_context`, transactional order tool handling, persisted `"No thanks, that's all."` decline handling, stale `"yes"` protection, and explicit escalation accept — plus all **`19/19`** X14 tests (`tests/test_security_x14.py`), `16` Batch 2 classification tests, `12` Batch 1 safety/corrective tests, `9` compound-diversity tests, `13` mocked Gemini tests, `8` ChromaDB tests, `8` embedding tests, `8` CrossEncoder tests, and core API/security/RAG suites.
+- *(Note: `FINAL_TEST_SUITE_REPORT.md` records the earlier `120`-test run prior to the `3` targeted regression tests; the final verified total is **`123`**.)*
 
 ### Frozen 24-Case Baseline Benchmark (`evaluation/dataset.json`, Unchanged)
 Measured offline in Demo Mode against the real MiniLM + ChromaDB + CrossEncoder stack (Stage 3B Batch 2, `STAGE3B_BATCH2_IMPLEMENTATION_REPORT.md`):
@@ -168,10 +188,10 @@ Measured offline in Demo Mode against the real MiniLM + ChromaDB + CrossEncoder 
 | `E16` compound shipping + warranty (both docs cited) | **Live verified** (Stage 3A Phase 5, `conf=0.680`) |
 | Unanswerable query auto-escalation & `FIN-ESC-300` visibility isolation | **Live verified** (Stage 2E, Stage 3A Phase 5) |
 | Agent ticket lifecycle, internal note privacy, Admin KB/analytics/settings | **Live verified via API** (`E2E-ba910009`) |
-| Batch 1 C1–C4 consent/decline/ownership & Batch 2 classification/refusal | **Isolated automated tests verified** (`120/120` suite); backend health confirmed live on startup |
-| X14 prompt-injection remediation | **Isolated automated tests verified** (`19/19`, `0` FPs); **not yet live-tested** |
+| Batch 1 C1–C4 consent/decline/ownership & Batch 2 classification/refusal | **Live browser + isolated tests verified** (`123/123` suite; partial-compound `tool_context` bypass & self-matching decline fixed and re-verified in Chrome) |
+| X14 prompt-injection remediation | **Live-verified in Chrome + isolated tests** (`19/19`, `0` FPs; `GUARDRAIL` badge, `100% conf.`, zero secrets leaked) |
 | Frontend `tsc --noEmit` & `npm run build` | **Verified** (exit `0`) |
-| Interactive Browser UI walkthrough (dark mode, mobile, screenshots) | **Not yet verified** |
+| Interactive Browser UI walkthrough (desktop, dark mode, mobile `390x844`, favicon) | **Verified in Chrome** (`0` console errors, `0` HTTP `>= 400` across `231` requests; mobile `/admin` overflow fixed to `scrollWidth: 390`; inline SVG favicon active) |
 
 ---
 
@@ -189,11 +209,10 @@ Measured offline in Demo Mode against the real MiniLM + ChromaDB + CrossEncoder 
 
 ## Known Limitations & Honest Deployment Notes
 - **Local persistence:** Currently verified on **SQLite + in-memory cache** with persistent local ChromaDB. Docker Compose manifests targeting PostgreSQL + Redis are authored for future deployment but have **not** been verified on this host.
-- **Browser QA pending:** Automated browser verification (`chrome_devtools` MCP unavailable) and manual screenshot capture have not been completed yet.
-- **Linting & bundle notice:** No ESLint script is configured in `frontend/package.json`; Vite emits an informational `> 500 kB` chunk warning.
+- **Minor cosmetic polish:** Unrendered inline markdown markers (`*`/`**`/backticks) appear in a few Demo Mode and ticket-summary strings, charts omit legends, and Vite emits an informational `> 500 kB` chunk warning; no ESLint script is configured in `frontend/package.json`.
 - **Demo Mode caveats:** Extractive synthesis remains conservative on low-overlap paraphrases (`X01`, `X03`); live Gemini handles semantic paraphrases cleanly.
-- **Deferred Batch 3 optimizations:** `genai.Client()` reuse, retry backoff jitter, compound CrossEncoder batching, and fingerprinted BM25 caching are planned/investigated (`STAGE3B_BATCH3_IMPLEMENTATION_PLAN.md`) but not yet implemented.
-- **Portfolio publishing:** A Git repository is not yet initialized in this directory (ensure `.env`, `backend/data/`, `*.db`, `chroma/`, `.venv/`, and `node_modules/` are ignored before committing).
+- **Deferred Batch 3 optimizations:** `genai.Client()` reuse, retry backoff jitter, compound CrossEncoder batching, and fingerprinted BM25 caching are planned/investigated but not yet implemented.
+- **Git repository status:** Local repository initialized on `master` with two clean commits: **`098d02c`** (*Initial commit: SupportIQ RAG customer support platform*) and **`da36692`** (*Fix compound evidence handling and responsive admin layout*). No remote is configured and nothing has been pushed to GitHub yet.
 
 ---
 
