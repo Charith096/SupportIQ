@@ -209,6 +209,7 @@ def send_message(
             user_email=auth.email,
             role=auth.role,
             confirm_action=payload.confirm_action,
+            current_user_message_id=user_msg.id,
         )
     except LLMProviderError as exc:
         db.delete(user_msg)

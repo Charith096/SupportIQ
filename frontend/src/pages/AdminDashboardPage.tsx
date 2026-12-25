@@ -212,7 +212,7 @@ export const AdminDashboardPage: React.FC = () => {
                   { label: 'Avg Response Time', value: `${overview.avg_response_time_ms} ms`, icon: Clock },
                   { label: 'CSAT Score', value: `${overview.csat_score}%`, icon: ThumbsUp },
                 ].map(({ label, value, icon: Icon }) => (
-                  <div key={label} className="card p-5">
+                  <div key={label} className="card p-5 min-w-0">
                     <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
                       <span>{label}</span>
                       <Icon className="h-4 w-4 text-brand-500" />
@@ -223,9 +223,9 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div className="grid lg:grid-cols-3 gap-6">
-                <div className="card p-5 lg:col-span-2">
+                <div className="card p-5 lg:col-span-2 min-w-0 overflow-hidden">
                   <h3 className="text-sm font-semibold mb-4">Conversations Over Time (14 Days)</h3>
-                  <div className="h-64">
+                  <div className="h-64 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={timeseries}>
                         <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
@@ -239,9 +239,9 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="card p-5">
+                <div className="card p-5 min-w-0 overflow-hidden">
                   <h3 className="text-sm font-semibold mb-4">Customer Feedback</h3>
-                  <div className="h-64 flex items-center justify-center">
+                  <div className="h-64 w-full min-w-0 flex items-center justify-center">
                     {fbDist.some((d) => d.count > 0) ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
@@ -260,9 +260,9 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div className="grid lg:grid-cols-2 gap-6">
-                <div className="card p-5">
+                <div className="card p-5 min-w-0 overflow-hidden">
                   <h3 className="text-sm font-semibold mb-4">Top Customer Intents</h3>
-                  <div className="h-60">
+                  <div className="h-60 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={intents} layout="vertical" margin={{ left: 30 }}>
                         <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
@@ -275,7 +275,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="card p-5 space-y-4">
+                <div className="card p-5 min-w-0 overflow-hidden space-y-4">
                   <div>
                     <h3 className="text-sm font-semibold mb-2">Unanswered Questions ({unanswered.length})</h3>
                     {unanswered.length === 0 ? (

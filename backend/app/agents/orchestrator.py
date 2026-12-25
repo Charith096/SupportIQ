@@ -71,6 +71,7 @@ def _get_pending_escalation_offer(
     *,
     user_id: str,
     role: str,
+    current_user_message_id: Optional[str] = None,
 ) -> Optional[Message]:
     """Return the latest assistant message if it holds an active, customer-owned escalation offer."""
     if role != "customer" or conversation.user_id != user_id or conversation.escalated:
@@ -90,18 +91,18 @@ def _get_pending_escalation_offer(
     trace = last_assistant.retrieval_trace_json or {}
     if not trace.get("escalation_offered") or trace.get("escalation_offer_resolved"):
         return None
-    # Defense-in-depth: invalidate if an intervening customer decline occurred after the offer.
+    # Defense-in-depth: invalidate if an intervening (prior) customer decline occurred after the offer.
+    # Exclude the current incoming user message so the decline turn itself is handled cleanly.
+    later_stmt = select(Message.content).where(
+        Message.organization_id == conversation.organization_id,
+        Message.conversation_id == conversation.id,
+        Message.role == "user",
+        Message.created_at > last_assistant.created_at,
+    )
+    if current_user_message_id:
+        later_stmt = later_stmt.where(Message.id != current_user_message_id)
     later_user_msgs = list(
-        db.execute(
-            select(Message.content)
-            .where(
-                Message.organization_id == conversation.organization_id,
-                Message.conversation_id == conversation.id,
-                Message.role == "user",
-                Message.created_at > last_assistant.created_at,
-            )
-            .order_by(Message.created_at.asc())
-        ).scalars().all()
+        db.execute(later_stmt.order_by(Message.created_at.asc())).scalars().all()
     )
     if any(_ESCALATION_DECLINE_RE.match(txt or "") for txt in later_user_msgs):
         return None
@@ -130,6 +131,7 @@ def run_chat_turn(
     user_email: str,
     role: str,
     confirm_action: bool = False,
+    current_user_message_id: Optional[str] = None,
 ) -> OrchestratorOutcome:
     """Execute one full customer chat turn through the intent-aware AI pipeline."""
     started = time.perf_counter()
@@ -177,7 +179,13 @@ def run_chat_turn(
         is_decline = bool(_ESCALATION_DECLINE_RE.match(user_query or ""))
         is_consent = bool(_ESCALATION_CONSENT_RE.match(user_query or ""))
         if is_decline or is_consent:
-            offer_msg = _get_pending_escalation_offer(db, conversation, user_id=user_id, role=role)
+            offer_msg = _get_pending_escalation_offer(
+                db,
+                conversation,
+                user_id=user_id,
+                role=role,
+                current_user_message_id=current_user_message_id,
+            )
             if offer_msg is not None:
                 offer_trace = dict(offer_msg.retrieval_trace_json or {})
                 unsupported = offer_trace.get("unsupported_clauses") or []

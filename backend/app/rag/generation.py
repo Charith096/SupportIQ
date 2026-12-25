@@ -446,16 +446,21 @@ def _keywords(text: str) -> set[str]:
     return set(tokenize_keywords(text, min_len=3))
 
 
-def _clause_evidence_stats(clause: str, chunks: list[RetrievedChunk]) -> tuple[int, float, int]:
+def _clause_evidence_stats(
+    clause: str,
+    chunks: list[RetrievedChunk],
+    tool_context: str = "",
+) -> tuple[int, float, int]:
     """Compute (distinct_matched_terms, weighted_coverage, query_keyword_count) for one clause."""
     q_kw = _keywords(clause)
     if not q_kw:
         return 0, 1.0, 0
-    if not chunks:
+    if not chunks and not tool_context:
         return 0, 0.0, len(q_kw)
-    combined_ctx_kw = _keywords(
-        " ".join(f"{c.document_name} {c.section_heading or ''} {c.content}" for c in chunks[:5])
-    )
+    ctx_parts = [f"{c.document_name} {c.section_heading or ''} {c.content}" for c in chunks[:5]]
+    if tool_context:
+        ctx_parts.append(tool_context)
+    combined_ctx_kw = _keywords(" ".join(ctx_parts))
     matched_terms, weighted_cov = keyword_match_score(q_kw, combined_ctx_kw, stem_weight=0.6)
     return matched_terms, weighted_cov, len(q_kw)
 
@@ -463,12 +468,13 @@ def _clause_evidence_stats(clause: str, chunks: list[RetrievedChunk]) -> tuple[i
 def evaluate_clause_coverage(
     subqueries: list[str],
     chunks: list[RetrievedChunk],
+    tool_context: str = "",
 ) -> ClauseCoverageReport:
     """Evaluate evidence coverage independently for each clause of a compound question.
 
-    Prevents a well-supported clause (e.g. warranty) from masking an unsupported clause
-    (e.g. wholesale distributor discount in Brazil). Uses lexical/stemmed coverage strictly
-    per clause so another clause's high `dense_score` cannot bleed across clauses.
+    Prevents a well-supported clause (e.g. warranty or product tool output) from masking
+    an unsupported clause (e.g. wholesale distributor discount in Brazil). Uses lexical/stemmed
+    coverage strictly per clause so another clause's high `dense_score` cannot bleed across clauses.
     """
     cleaned = [sq.strip() for sq in (subqueries or []) if sq and sq.strip()]
     if not cleaned:
@@ -479,7 +485,7 @@ def evaluate_clause_coverage(
     per_clause: list[dict[str, Any]] = []
 
     for clause in cleaned:
-        matched_terms, weighted_cov, total_kw = _clause_evidence_stats(clause, chunks)
+        matched_terms, weighted_cov, total_kw = _clause_evidence_stats(clause, chunks, tool_context)
         if total_kw == 0:
             is_ok = True
         elif total_kw <= 2:
@@ -925,8 +931,8 @@ def generate_grounded_answer(
         if subqueries is not None
         else decompose_compound_query(query)
     )
-    if len(clauses) >= 2 and chunks and not tool_context:
-        clause_report = evaluate_clause_coverage(clauses, chunks)
+    if len(clauses) >= 2 and (chunks or tool_context):
+        clause_report = evaluate_clause_coverage(clauses, chunks, tool_context=tool_context)
         if clause_report.supported_clauses and clause_report.unsupported_clauses:
             partially_answered = True
             escalation_offered = True
@@ -1031,7 +1037,7 @@ def generate_grounded_answer(
         chunks=chunks,
         answer=answer,
         citations_count=len(citations),
-        has_tool_fact=bool(tool_context),
+        has_tool_fact=bool(tool_context) and not partially_answered,
     )
 
     if unanswered:
